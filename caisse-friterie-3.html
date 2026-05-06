@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Caisse Friterie</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: Arial, sans-serif;
+  background: #0f0e0c;
+  color: #f0e8d5;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+header {
+  background: #1a1812;
+  border-bottom: 3px solid #f0c040;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+h1 { font-size: 1.1rem; color: #f0c040; }
+h1 small { display: block; font-size: 0.58rem; color: #7a6e58; font-weight: normal; margin-top: 1px; }
+
+.hbtn {
+  background: none;
+  border: 1px solid #444;
+  color: #7a6e58;
+  font-size: 0.7rem;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.hbtn:active { border-color: #c0392b; color: #c0392b; }
+
+.tabs {
+  display: flex;
+  background: #1a1812;
+  border-bottom: 1px solid #2e2818;
+}
+.tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 0.72rem;
+  color: #7a6e58;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+.tab.active { color: #f0c040; border-bottom: 2px solid #f0c040; }
+
+.page { display: none; flex: 1; flex-direction: column; overflow-y: auto; }
+.page.active { display: flex; }
+
+.order-bar {
+  background: #1e1c14;
+  border-bottom: 2px solid #2e2818;
+  padding: 10px 14px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.order-summary { flex: 1; font-size: 0.72rem; color: #f0e8d5; line-height: 1.6; }
+.order-empty { color: #7a6e58; font-style: italic; }
+.order-total { font-size: 1.4rem; font-weight: bold; color: #f0c040; white-space: nowrap; }
+
+.products { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+
+.pcard {
+  background: #1a1812;
+  border: 2px solid #2e2818;
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pcard-left { display: flex; align-items: center; gap: 14px; }
+.pcard-icon { font-size: 2rem; width: 44px; text-align: center; }
+.pcard-name { font-size: 0.95rem; font-weight: bold; color: #f0e8d5; }
+.pcard-price { font-size: 0.7rem; color: #f0c040; margin-top: 2px; }
+.pcard-right { display: flex; align-items: center; gap: 0; }
+
+.qty-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: none;
+  font-size: 1.5rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+}
+.qty-minus { background: #2e2010; color: #e8722a; border: 2px solid #3e2e18; }
+.qty-minus:active { background: #c0392b; color: #fff; border-color: #c0392b; }
+.qty-num { width: 44px; text-align: center; font-size: 1.6rem; font-weight: bold; color: #e8722a; }
+.qty-num.zero { color: #2e2818; }
+.qty-plus { background: #1e3020; color: #3d8c55; border: 2px solid #2a4030; }
+.qty-plus:active { background: #3d8c55; color: #fff; border-color: #3d8c55; }
+
+.encaisser-wrap { padding: 0 12px 14px; }
+.btn-encaisser {
+  width: 100%;
+  background: #f0c040;
+  color: #0f0e0c;
+  border: none;
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 1.1rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.btn-encaisser:active { background: #e8722a; color: #fff; }
+.btn-encaisser.disabled { background: #2e2818; color: #7a6e58; pointer-events: none; }
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.8);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: #1a1812;
+  border: 2px solid #f0c040;
+  border-radius: 16px;
+  padding: 24px 20px;
+  width: 100%;
+  max-width: 340px;
+  text-align: center;
+}
+.modal-title { font-size: 0.68rem; color: #7a6e58; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+.modal-amount { font-size: 3.5rem; font-weight: bold; color: #f0c040; line-height: 1; margin-bottom: 8px; }
+.modal-detail { font-size: 0.75rem; color: #a09070; margin-bottom: 22px; line-height: 1.9; }
+.modal-btns { display: flex; gap: 10px; }
+.modal-cancel {
+  flex: 1; background: none; border: 1px solid #444; color: #7a6e58;
+  padding: 13px; border-radius: 10px; font-size: 0.85rem; cursor: pointer;
+}
+.modal-cancel:active { border-color: #c0392b; color: #c0392b; }
+.modal-confirm {
+  flex: 2; background: #3d8c55; border: none; color: #fff;
+  padding: 13px; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer;
+}
+.modal-confirm:active { background: #2d6c40; }
+
+.stats-page { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.stat-card { background: #1a1812; border: 1px solid #2e2818; border-radius: 12px; padding: 14px 16px; }
+.stat-card-title { font-size: 0.6rem; color: #7a6e58; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+.ca-big { font-size: 2.6rem; font-weight: bold; color: #f0c040; }
+.ca-sub { font-size: 0.65rem; color: #7a6e58; margin-top: 4px; }
+
+.prod-rows { display: flex; flex-direction: column; gap: 8px; }
+.prod-row {
+  display: flex; align-items: center; justify-content: space-between;
+  background: #242018; border-radius: 8px; padding: 10px 12px;
+}
+.prod-row-name { font-size: 0.82rem; }
+.prod-row-qty { font-size: 1.1rem; font-weight: bold; color: #e8722a; }
+.prod-row-ca { font-size: 0.65rem; color: #f0c040; margin-top: 2px; text-align: right; }
+
+.archive-list { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; }
+.arch-item {
+  background: #242018; border-radius: 8px; padding: 10px 12px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.arch-num { font-size: 0.58rem; color: #444; margin-bottom: 2px; }
+.arch-detail { font-size: 0.72rem; color: #7a6e58; }
+.arch-amount { font-size: 1.05rem; font-weight: bold; color: #f0c040; white-space: nowrap; }
+.arch-empty { font-size: 0.72rem; color: #444; font-style: italic; text-align: center; padding: 16px; }
+
+.btn-annuler {
+  width: 100%; background: none; border: 1px solid #c0392b; color: #c0392b;
+  border-radius: 10px; padding: 11px; font-size: 0.82rem; cursor: pointer; margin-bottom: 10px;
+}
+.btn-annuler:active { background: #c0392b; color: #fff; }
+.btn-annuler.disabled { border-color: #2e2818; color: #444; pointer-events: none; }
+
+.save-indicator {
+  text-align: center;
+  font-size: 0.58rem;
+  color: #3d8c55;
+  padding: 4px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.save-indicator.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>&#127839; Friterie<small>Caisse du soir</small></h1>
+  <button class="hbtn" onclick="resetAll()">&#8635; Reset</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('caisse')">&#128179; Caisse</div>
+  <div class="tab" onclick="showTab('stats')">&#128200; Stats</div>
+</div>
+
+<div class="page active" id="page-caisse">
+  <div class="order-bar">
+    <div class="order-summary" id="orderSummary"><span class="order-empty">Aucune commande en cours</span></div>
+    <div class="order-total" id="orderTotal"></div>
+  </div>
+
+  <div class="products">
+    <div class="pcard">
+      <div class="pcard-left">
+        <div class="pcard-icon">&#127839;</div>
+        <div><div class="pcard-name">Cornet Frites</div><div class="pcard-price">3,50 &#8364;</div></div>
+      </div>
+      <div class="pcard-right">
+        <button class="qty-btn qty-minus" onclick="sub('frites')">&#8722;</button>
+        <div class="qty-num zero" id="q-frites">0</div>
+        <button class="qty-btn qty-plus" onclick="add('frites')">+</button>
+      </div>
+    </div>
+
+    <div class="pcard">
+      <div class="pcard-left">
+        <div class="pcard-icon">&#127815;</div>
+        <div><div class="pcard-name">Falafels</div><div class="pcard-price">3,50 &#8364;</div></div>
+      </div>
+      <div class="pcard-right">
+        <button class="qty-btn qty-minus" onclick="sub('falafels')">&#8722;</button>
+        <div class="qty-num zero" id="q-falafels">0</div>
+        <button class="qty-btn qty-plus" onclick="add('falafels')">+</button>
+      </div>
+    </div>
+
+    <div class="pcard">
+      <div class="pcard-left">
+        <div class="pcard-icon">&#129472;</div>
+        <div><div class="pcard-name">Sauce Maroilles</div><div class="pcard-price">1,50 &#8364;</div></div>
+      </div>
+      <div class="pcard-right">
+        <button class="qty-btn qty-minus" onclick="sub('maroilles')">&#8722;</button>
+        <div class="qty-num zero" id="q-maroilles">0</div>
+        <button class="qty-btn qty-plus" onclick="add('maroilles')">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="encaisser-wrap">
+    <button class="btn-encaisser disabled" id="btnEncaisser" onclick="openModal()">Encaisser</button>
+  </div>
+  <div class="save-indicator" id="saveIndicator">&#10003; Sauvegard&#233;</div>
+</div>
+
+<div class="page" id="page-stats">
+  <div class="stats-page">
+    <div class="stat-card">
+      <div class="stat-card-title">CA Total soir&#233;e</div>
+      <div class="ca-big" id="s-totalCA">0,00&#8364;</div>
+      <div class="ca-sub" id="s-totalVentes">0 commande</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-title">D&#233;tail par produit</div>
+      <div class="prod-rows">
+        <div class="prod-row">
+          <div class="prod-row-name">&#127839; Frites</div>
+          <div><div class="prod-row-qty" id="s-qFrites">0</div><div class="prod-row-ca" id="s-caFrites">0,00&#8364;</div></div>
+        </div>
+        <div class="prod-row">
+          <div class="prod-row-name">&#127815; Falafels</div>
+          <div><div class="prod-row-qty" id="s-qFalafels">0</div><div class="prod-row-ca" id="s-caFalafels">0,00&#8364;</div></div>
+        </div>
+        <div class="prod-row">
+          <div class="prod-row-name">&#129472; Maroilles</div>
+          <div><div class="prod-row-qty" id="s-qMaroilles">0</div><div class="prod-row-ca" id="s-caMaroilles">0,00&#8364;</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-title">Historique des commandes</div>
+      <button class="btn-annuler disabled" id="btnAnnuler" onclick="annulerDerniere()">&#8635; Annuler la derni&#232;re commande</button>
+      <div class="archive-list" id="archiveList">
+        <div class="arch-empty">Aucune commande encore</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-title">&#192; encaisser</div>
+    <div class="modal-amount" id="modalAmount"></div>
+    <div class="modal-detail" id="modalDetail"></div>
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">Annuler</button>
+      <button class="modal-confirm" onclick="confirmer()">&#10003; Encaiss&#233; !</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var STORAGE_KEY = 'friterie-caisse-v1';
+var PRICES = { frites: 3.5, falafels: 3.5, maroilles: 1.5 };
+var NAMES  = { frites: 'Frites', falafels: 'Falafels', maroilles: 'Maroilles' };
+var KEYS   = ['frites', 'falafels', 'maroilles'];
+
+var order  = { frites: 0, falafels: 0, maroilles: 0 };
+var totals = { frites: 0, falafels: 0, maroilles: 0 };
+var archive = [];
+var cmdNum = 0;
+
+// PERSISTENCE
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ totals: totals, archive: archive, cmdNum: cmdNum }));
+    var ind = document.getElementById('saveIndicator');
+    ind.className = 'save-indicator show';
+    setTimeout(function() { ind.className = 'save-indicator'; }, 1200);
+  } catch(e) {}
+}
+
+function load() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    if (data.totals) totals = data.totals;
+    if (data.archive) archive = data.archive;
+    if (data.cmdNum) cmdNum = data.cmdNum;
+  } catch(e) {}
+}
+
+function fmt(v) { return v.toFixed(2).replace('.', ',') + '\u20ac'; }
+
+function add(p) { order[p]++; updateOrder(); }
+function sub(p) { if (order[p] > 0) { order[p]--; updateOrder(); } }
+
+function orderTotal() {
+  var t = 0;
+  for (var i = 0; i < KEYS.length; i++) t += order[KEYS[i]] * PRICES[KEYS[i]];
+  return t;
+}
+
+function updateOrder() {
+  var parts = [];
+  for (var i = 0; i < KEYS.length; i++) {
+    var p = KEYS[i];
+    var n = order[p];
+    var el = document.getElementById('q-' + p);
+    el.textContent = n;
+    el.className = 'qty-num' + (n === 0 ? ' zero' : '');
+    if (n > 0) parts.push(n + ' x ' + NAMES[p]);
+  }
+  var empty = parts.length === 0;
+  document.getElementById('orderSummary').innerHTML = empty ? '<span class="order-empty">Aucune commande en cours</span>' : parts.join(' + ');
+  document.getElementById('orderTotal').textContent = empty ? '' : fmt(orderTotal());
+  document.getElementById('btnEncaisser').className = 'btn-encaisser' + (empty ? ' disabled' : '');
+}
+
+function openModal() {
+  if (orderTotal() === 0) return;
+  var parts = [];
+  for (var i = 0; i < KEYS.length; i++) {
+    var p = KEYS[i];
+    if (order[p] > 0) parts.push(order[p] + ' x ' + NAMES[p] + ' = ' + fmt(order[p] * PRICES[p]));
+  }
+  document.getElementById('modalAmount').textContent = fmt(orderTotal());
+  document.getElementById('modalDetail').innerHTML = parts.join('<br>');
+  document.getElementById('modalOverlay').className = 'modal-overlay open';
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').className = 'modal-overlay';
+}
+
+function confirmer() {
+  cmdNum++;
+  var parts = [];
+  var total = 0;
+  var snapshot = {};
+  for (var i = 0; i < KEYS.length; i++) {
+    var p = KEYS[i];
+    snapshot[p] = order[p];
+    if (order[p] > 0) {
+      parts.push(order[p] + 'x ' + NAMES[p]);
+      total += order[p] * PRICES[p];
+      totals[p] += order[p];
+    }
+    order[p] = 0;
+  }
+  archive.unshift({ num: cmdNum, detail: parts.join(' + '), amount: total, snapshot: snapshot });
+  closeModal();
+  updateOrder();
+  updateStats();
+  save();
+}
+
+function annulerDerniere() {
+  if (archive.length === 0) return;
+  if (!confirm('Annuler la commande #' + archive[0].num + ' ?')) return;
+  var last = archive.shift();
+  for (var i = 0; i < KEYS.length; i++) {
+    var p = KEYS[i];
+    totals[p] -= (last.snapshot[p] || 0);
+  }
+  updateStats();
+  save();
+}
+
+function updateStats() {
+  var totalCA = 0;
+  for (var i = 0; i < KEYS.length; i++) {
+    var p = KEYS[i];
+    var cap = p.charAt(0).toUpperCase() + p.slice(1);
+    var n = totals[p];
+    var ca = n * PRICES[p];
+    totalCA += ca;
+    document.getElementById('s-q' + cap).textContent = n;
+    document.getElementById('s-ca' + cap).textContent = fmt(ca);
+  }
+  var nb = archive.length;
+  document.getElementById('s-totalCA').textContent = fmt(totalCA);
+  document.getElementById('s-totalVentes').textContent = nb + (nb > 1 ? ' commandes' : ' commande');
+  document.getElementById('btnAnnuler').className = 'btn-annuler' + (nb === 0 ? ' disabled' : '');
+
+  var list = document.getElementById('archiveList');
+  if (nb === 0) { list.innerHTML = '<div class="arch-empty">Aucune commande encore</div>'; return; }
+  var html = '';
+  for (var j = 0; j < archive.length; j++) {
+    var a = archive[j];
+    html += '<div class="arch-item"><div><div class="arch-num">#' + a.num + '</div><div class="arch-detail">' + a.detail + '</div></div><div class="arch-amount">' + fmt(a.amount) + '</div></div>';
+  }
+  list.innerHTML = html;
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.tab')[0].className = 'tab' + (tab === 'caisse' ? ' active' : '');
+  document.querySelectorAll('.tab')[1].className = 'tab' + (tab === 'stats' ? ' active' : '');
+  document.getElementById('page-caisse').className = 'page' + (tab === 'caisse' ? ' active' : '');
+  document.getElementById('page-stats').className = 'page' + (tab === 'stats' ? ' active' : '');
+  if (tab === 'stats') updateStats();
+}
+
+function resetAll() {
+  if (!confirm('Remettre toute la caisse \u00e0 z\u00e9ro ?')) return;
+  order = { frites: 0, falafels: 0, maroilles: 0 };
+  totals = { frites: 0, falafels: 0, maroilles: 0 };
+  archive = []; cmdNum = 0;
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e) {}
+  updateOrder();
+  updateStats();
+}
+
+// INIT
+load();
+updateOrder();
+updateStats();
+</script>
+</body>
+</html>
